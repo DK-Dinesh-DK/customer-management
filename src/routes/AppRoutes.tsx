@@ -1,5 +1,5 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-import App from '../App'
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import App from "../App";
 
 export default function AppRoutes() {
   return (
@@ -11,5 +11,5 @@ export default function AppRoutes() {
         <Route path="*" element={<Navigate to="/customers" replace />} />
       </Routes>
     </BrowserRouter>
-  )
+  );
 }
