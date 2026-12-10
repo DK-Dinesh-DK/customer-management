@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import AppLayout from './components/AppLayout'
-import CustomerTable from './components/CustomerTable'
-import CustomerModal from './components/CustomerModal'
-import BillingWorkspace from './components/BillingWorkspace'
 import { loadCustomers, loadInvoices, saveCustomers, saveInvoices } from './storage'
 import type { Customer, Invoice } from './types'
 import './App.css'
+
+const CustomerTable = lazy(() => import('./components/CustomerTable'))
+const CustomerModal = lazy(() => import('./components/CustomerModal'))
+const BillingWorkspace = lazy(() => import('./components/BillingWorkspace'))
 
 function App() {
   const location = useLocation()
@@ -47,24 +48,30 @@ function App() {
 
   return (
     <AppLayout>
-      {isBillingRoute ? (
-        <BillingWorkspace
-          customers={customers}
-          invoices={invoices}
-          selectedCustomerId={selectedCustomerId}
-          onSelectCustomer={setSelectedCustomerId}
-          onCreate={createInvoice}
-          onToggleStatus={toggleInvoiceStatus}
-        />
-      ) : (
-        <CustomerTable
-          customers={customers}
-          selectedCustomerId={selectedCustomerId}
-          onSelect={setSelectedCustomerId}
-          onAdd={() => setShowCustomerModal(true)}
-        />
+      <Suspense fallback={<div className="loading-state" role="status">Loading workspace…</div>}>
+        {isBillingRoute ? (
+          <BillingWorkspace
+            customers={customers}
+            invoices={invoices}
+            selectedCustomerId={selectedCustomerId}
+            onSelectCustomer={setSelectedCustomerId}
+            onCreate={createInvoice}
+            onToggleStatus={toggleInvoiceStatus}
+          />
+        ) : (
+          <CustomerTable
+            customers={customers}
+            selectedCustomerId={selectedCustomerId}
+            onSelect={setSelectedCustomerId}
+            onAdd={() => setShowCustomerModal(true)}
+          />
+        )}
+      </Suspense>
+      {showCustomerModal && (
+        <Suspense fallback={null}>
+          <CustomerModal customers={customers} onClose={() => setShowCustomerModal(false)} onCreate={createCustomer} />
+        </Suspense>
       )}
-      {showCustomerModal && <CustomerModal customers={customers} onClose={() => setShowCustomerModal(false)} onCreate={createCustomer} />}
     </AppLayout>
   )
 }

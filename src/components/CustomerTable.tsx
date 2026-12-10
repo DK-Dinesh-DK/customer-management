@@ -10,7 +10,7 @@ type Props = {
 
 export default function CustomerTable({ customers, selectedCustomerId, onSelect, onAdd }: Props) {
   const [search, setSearch] = useState('')
-  const [sort, setSort] = useState<'name' | 'newest'>('name')
+  const [sort, setSort] = useState<'name-asc' | 'name-desc' | 'newest' | 'oldest'>('name-asc')
   const [page, setPage] = useState(1)
   const pageSize = 6
 
@@ -18,9 +18,12 @@ export default function CustomerTable({ customers, selectedCustomerId, onSelect,
     const term = search.toLowerCase()
     return customers
       .filter((customer) => `${customer.name} ${customer.email} ${customer.phone}`.toLowerCase().includes(term))
-      .sort((a, b) => sort === 'name'
-        ? a.name.localeCompare(b.name)
-        : b.createdAt.localeCompare(a.createdAt))
+      .sort((a, b) => {
+        if (sort === 'name-asc') return a.name.localeCompare(b.name)
+        if (sort === 'name-desc') return b.name.localeCompare(a.name)
+        if (sort === 'oldest') return a.createdAt.localeCompare(b.createdAt)
+        return b.createdAt.localeCompare(a.createdAt)
+      })
   }, [customers, search, sort])
 
   const pages = Math.max(1, Math.ceil(visible.length / pageSize))
@@ -38,9 +41,11 @@ export default function CustomerTable({ customers, selectedCustomerId, onSelect,
           <input value={search} onChange={(event) => { setSearch(event.target.value); setPage(1) }} placeholder="Search customers..." />
         </label>
         <label className="sort-control">Sort
-          <select value={sort} onChange={(event) => setSort(event.target.value as 'name' | 'newest')}>
-            <option value="name">Name A-Z</option>
-            <option value="newest">Newest first</option>
+          <select value={sort} onChange={(event) => setSort(event.target.value as 'name-asc' | 'name-desc' | 'newest' | 'oldest')}>
+            <option value="name-asc">Name A-Z</option>
+            <option value="name-desc">Name Z-A</option>
+            <option value="newest">New to Old</option>
+            <option value="oldest">Old to New</option>
           </select>
         </label>
       </div>
