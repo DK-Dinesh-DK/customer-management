@@ -11,7 +11,7 @@ button { cursor:pointer; }
 .topbar-actions strong { font-size:13px; }.topbar-actions small { color:var(--muted); font-size:11px; }
 .user-avatar { width:36px; height:36px; border-radius:50%; background:#eef2ff; color:var(--blue); display:grid; place-items:center; font-size:12px; font-weight:700; }
 .nav-tabs { height:48px; background:#fff; border-bottom:1px solid var(--line); padding:0 48px; display:flex; gap:28px; }
-.nav-tab { border:0; background:none; color:#7a8291; font-weight:650; border-bottom:2px solid transparent; padding:0 4px; }
+.nav-tab { border:0; background:none; color:#7a8291; font-weight:650; border-bottom:2px solid transparent; padding:14px 4px 0; text-decoration:none; display:flex; align-items:center; }
 .nav-tab.active { color:var(--blue); border-bottom-color:var(--blue); }
 .content { max-width:1180px; margin:0 auto; padding:34px 32px 70px; }
 .section-heading { display:flex; align-items:end; justify-content:space-between; margin-bottom:22px; }
