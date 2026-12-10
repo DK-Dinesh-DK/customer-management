@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useState } from 'react'
 import type { Customer, Invoice } from '../types'
-import { formatMoney, makeId } from '../utils'
+import { formatMoney, generateInvoiceNumber, makeId } from '../utils'
 
 const invoiceSchema = z.object({
   date: z.string().min(1, 'Invoice date is required'),
@@ -44,7 +44,7 @@ export default function BillingWorkspace({ customers, invoices, selectedCustomer
   const submit = form.handleSubmit(async (values) => {
     if (!selectedCustomerId) return
     await onCreate({
-      id: makeId('invoice'),
+      id: generateInvoiceNumber(invoices),
       customerId: selectedCustomerId,
       date: values.date,
       dueDate: values.dueDate,
@@ -105,7 +105,7 @@ export default function BillingWorkspace({ customers, invoices, selectedCustomer
               <div className="invoice-table-head"><span>Invoice</span><span>Due date</span><span>Amount</span><span>Status</span></div>
               {filtered.map((invoice) => (
                 <button className="invoice-row" key={invoice.id} onClick={() => void onToggleStatus(invoice)} title="Click to change status">
-                  <span><strong>#{invoice.id.slice(-6).toUpperCase()}</strong><small>{new Date(invoice.date).toLocaleDateString()}</small></span>
+                  <span><strong>#{invoice.id}</strong><small>{new Date(invoice.date).toLocaleDateString()}</small></span>
                   <span>{new Date(invoice.dueDate).toLocaleDateString()}</span><strong>{formatMoney(invoice.total)}</strong>
                   <span className={`status ${invoice.status}`}>{invoice.status}</span>
                 </button>

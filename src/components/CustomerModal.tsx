@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { getCountries, getCountryCallingCode } from 'react-phone-number-input'
+import en from 'react-phone-number-input/locale/en.json'
 import type { Address, Customer } from '../types'
 import { makeId } from '../utils'
 
@@ -16,6 +18,7 @@ const addressSchema = z.object({
 const customerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
   email: z.string().trim(),
+  countryCode: z.string().min(1, 'Select a country code'),
   phone: z.string().trim(),
   billingAddress: addressSchema,
   shippingAddress: addressSchema,
@@ -23,7 +26,7 @@ const customerSchema = z.object({
 }).superRefine((value, ctx) => {
   if (!value.email && !value.phone) ctx.addIssue({ code: 'custom', path: ['email'], message: 'Enter an email or phone number' })
   if (value.email && !z.email().safeParse(value.email).success) ctx.addIssue({ code: 'custom', path: ['email'], message: 'Enter a valid email address' })
-  if (value.phone && !/^(\+?\d[\d\s-]{7,14})$/.test(value.phone)) ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Enter a valid phone number' })
+  if (value.phone && !/^[\d\s()-]{7,15}$/.test(value.phone)) ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Enter a valid phone number' })
 })
 
 type CustomerForm = z.infer<typeof customerSchema>
@@ -37,9 +40,10 @@ type Props = {
 
 export default function CustomerModal({ customers, onClose, onCreate }: Props) {
   const [activeStep, setActiveStep] = useState(1)
+  const [countrySearch, setCountrySearch] = useState('United States')
   const form = useForm<CustomerForm>({
     resolver: zodResolver(customerSchema),
-    defaultValues: { name: '', email: '', phone: '', billingAddress: emptyAddress, shippingAddress: emptyAddress, sameAsBilling: false },
+    defaultValues: { name: '', email: '', countryCode: '+1', phone: '', billingAddress: emptyAddress, shippingAddress: emptyAddress, sameAsBilling: false },
   })
   const sameAsBilling = form.watch('sameAsBilling')
   const billingAddress = form.watch('billingAddress')
@@ -50,7 +54,7 @@ export default function CustomerModal({ customers, onClose, onCreate }: Props) {
 
   const validateStep = async () => {
     if (activeStep === 1) {
-      if (!await form.trigger(['name', 'email', 'phone'])) return
+      if (!await form.trigger(['name', 'email', 'countryCode', 'phone'])) return
       const email = form.getValues('email').trim().toLowerCase()
       if (email && customers.some((customer) => customer.email.toLowerCase() === email)) {
         form.setError('email', { type: 'validate', message: 'A customer with this email already exists' })
@@ -67,7 +71,7 @@ export default function CustomerModal({ customers, onClose, onCreate }: Props) {
       id: makeId('customer'),
       name: values.name.trim(),
       email: values.email.trim(),
-      phone: values.phone.trim(),
+      phone: values.phone.trim() ? `${values.countryCode} ${values.phone.trim()}` : '',
       billingAddress: values.billingAddress,
       shippingAddress: values.sameAsBilling ? values.billingAddress : values.shippingAddress,
       createdAt: new Date().toISOString(),
@@ -87,7 +91,32 @@ export default function CustomerModal({ customers, onClose, onCreate }: Props) {
           {activeStep === 1 && <div className="form-step"><div className="form-grid">
             <label>Full name *<input placeholder="e.g. Jane Cooper" {...form.register('name')} />{form.formState.errors.name && <small className="form-error">{form.formState.errors.name.message}</small>}</label>
             <label>Email address<input placeholder="jane@company.com" {...form.register('email')} />{form.formState.errors.email && <small className="form-error">{form.formState.errors.email.message}</small>}</label>
-            <label>Phone number<input placeholder="+1 555 000 1234" {...form.register('phone')} />{form.formState.errors.phone && <small className="form-error">{form.formState.errors.phone.message}</small>}</label>
+            <label>Phone number
+              <div className="phone-field">
+                <div className="country-code-field">
+                  <input
+                    list="country-options"
+                    value={countrySearch}
+                    onChange={(event) => {
+                      const name = event.target.value
+                      setCountrySearch(name)
+                      const country = getCountries().find((code) => en[code] === name)
+                      if (country) form.setValue('countryCode', `+${getCountryCallingCode(country)}`, { shouldValidate: true })
+                    }}
+                    aria-label="Search country"
+                    placeholder="Search country"
+                  />
+                  <datalist id="country-options">
+                    {getCountries().map((country) => <option key={country} value={en[country]}>{`+${getCountryCallingCode(country)} ${en[country]}`}</option>)}
+                  </datalist>
+                  <input type="hidden" {...form.register('countryCode')} />
+                  <span className="calling-code">{form.watch('countryCode')}</span>
+                </div>
+                <input placeholder="555 000 1234" {...form.register('phone')} />
+              </div>
+              {form.formState.errors.countryCode && <small className="form-error">{form.formState.errors.countryCode.message}</small>}
+              {form.formState.errors.phone && <small className="form-error">{form.formState.errors.phone.message}</small>}
+            </label>
           </div></div>}
           {activeStep === 2 && <div className="form-step"><div className="address-columns">
             <fieldset><legend>Billing address</legend>
@@ -99,7 +128,7 @@ export default function CustomerModal({ customers, onClose, onCreate }: Props) {
             </fieldset>
           </div></div>}
           {activeStep === 3 && <div className="form-step review-step"><h3>Review customer details</h3><div className="review-grid">
-            <div><small>Personal</small><strong>{form.watch('name')}</strong><span>{form.watch('email') || form.watch('phone')}</span></div>
+            <div><small>Personal</small><strong>{form.watch('name')}</strong><span>{form.watch('email') || `${form.watch('countryCode')} ${form.watch('phone')}`}</span></div>
             <div><small>Billing address</small><strong>{form.watch('billingAddress.street')}</strong><span>{form.watch('billingAddress.city')}, {form.watch('billingAddress.state')} {form.watch('billingAddress.postalCode')}</span></div>
             <div><small>Shipping address</small><strong>{sameAsBilling ? 'Same as billing' : form.watch('shippingAddress.street')}</strong>{!sameAsBilling && <span>{form.watch('shippingAddress.city')}, {form.watch('shippingAddress.country')}</span>}</div>
           </div></div>}
